@@ -1,0 +1,134 @@
+// A player's save as Wm6rSaves keeps it: the game's own messages (wm.proto, extracted from the user's wmn6r.exe),
+// so what the game sends is stored whole and given back as it is.
+syntax = "proto2";
+
+package wm6rport.save;
+
+import "wm.proto";
+
+option java_multiple_files = true;
+option java_package = "dev.wm6rport.server.save";
+
+message Player {
+  required uint32 user_id = 1;
+  // The Banapass card the player registered with (load_user, create_car).
+  required string chip_id = 2;
+  required string access_code = 3;
+  // The game's tutorials, by wm.protobuf.TutorialType: true once confirmed (save_game_result).
+  repeated bool tutorials = 4;
+  // The player's cars, the last played first, each as load_car answers it: the car, its settings, tuning points,
+  // story, versus and ghost progress, items.
+  repeated wm.protobuf.LoadCarResponse cars = 5;
+  // Items the player earned and has not used yet (car tickets and the like), each with this server's user_item_id.
+  repeated wm.protobuf.UserItem items = 6;
+  // Each car's best time attack run per course.
+  repeated TimeAttackRecord time_attack = 7;
+  // What the game's messages for a car do not hold.
+  repeated CarExtra car_extras = 8;
+  // Ghost bingo challenges played (load_user's bingo_played_count).
+  optional uint32 bingo_plays = 9;
+}
+
+// A finished time attack run (save_game_result's ta_result).
+message TimeAttackRecord {
+  required uint32 car_id = 1;
+  required uint32 course = 2;
+  // The car's model, for the per-model ranking.
+  required uint32 model = 3;
+  // Milliseconds.
+  required uint32 time = 4;
+  // Sections 1 to 7, as many as the course has.
+  repeated uint32 section_times = 5;
+  required uint32 tune_power = 6;
+  required uint32 tune_handling = 7;
+  required uint32 played_at = 8;
+  required bool is_morning = 9;
+}
+
+message CarExtra {
+  required uint32 car_id = 1;
+  // Marked in the car's menu (update_car); the game deletes it when the player creates a car in its place
+  // (create_car's deleted_car_id).
+  optional bool to_be_deleted = 2;
+  // The ghost battles' stamp sheet (save_game_result's rg_result stamp_sheet_count and stamp_sheet, given back by
+  // load_game_history). Named apart from them: protoc renames a field whose name clashes with another's accessors
+  // (a repeated "x" has getXCount()).
+  optional uint32 stamp_sheets = 3;
+  repeated uint32 stamps = 4;
+  // The online events (Wm6rEvents): the car's ghost competition results, its expedition, the ghost bingo card
+  // (serial) and the numbers it drew on it, its koshien results, and the koshien prizes it has yet to be given (with
+  // load_car's koshien_prize, until the game has merged them into the car's items).
+  repeated CompetitionResult competition_results = 5;
+  optional ExpeditionProgress expedition = 6;
+  optional uint32 bingo_serial = 7;
+  repeated uint32 bingo_numbers = 8;
+  repeated KoshienResult koshien_results = 9;
+  repeated wm.protobuf.CarItem koshien_prizes = 10;
+}
+
+// The online events' state (Wm6rEvents, events.pb next to players/): where each event stands, and the shop's crowns.
+// An event moves on when the players' saves reach the end of its stage, checked when the game asks for the events
+// (register_system_info: at every start, then daily), not by a calendar (docs/wm6r/w5-server.md「活动」).
+message Events {
+  optional EventStage competition = 1;
+  optional EventStage expedition = 2;
+  optional EventStage koshien = 3;
+  optional EventStage bingo = 4;
+  repeated CrownHolder crowns = 5;
+  // The ghost bingo card's 25 numbers (row by row).
+  repeated uint32 bingo_numbers = 6;
+  // The wanted cars beaten in the current expedition.
+  repeated uint32 beaten_wanted = 7;
+}
+
+// Where one event stands: the how-manieth it is (1..; the game's ids follow from it) and its stage.
+message EventStage {
+  required uint32 serial = 1;
+  required uint32 stage = 2;
+  // The ghost competition's main draw: its period (1..).
+  optional uint32 period = 3;
+  // A card was read (load_user) while this stage was on: a closing stage (results, after-event) moves on after that.
+  optional bool seen = 4;
+  // A server on a calendar (Wm6rEvents.Calendar, a custom server): when this round of the event began (unix seconds);
+  // its stages follow from it.
+  optional uint32 cycle_start = 5;
+}
+
+// An area's crown holder: the car as it was when it took the crown.
+message CrownHolder {
+  required uint32 area = 1;
+  required wm.protobuf.Car car = 2;
+  required uint32 acquired_at = 3;
+}
+
+// A ghost competition race's result (save_game_result): the best per competition (serial) and period (0: qualifying).
+message CompetitionResult {
+  required uint32 serial = 1;
+  required uint32 period = 2;
+  // Millimetres ahead of the target (negative: behind), as the game sends it.
+  required sint32 result = 3;
+  optional uint32 braking_point = 4;
+  required uint32 played_at = 5;
+}
+
+// A car's expedition (serial) as the game computed it after its last race there.
+message ExpeditionProgress {
+  required uint32 serial = 1;
+  required uint32 sugoroku_point = 2;
+  required uint32 score = 3;
+  required uint32 plays = 4;
+  // The cars raced since the event ended (its after-event: the game allows 20).
+  repeated uint32 afterevent_cars = 5;
+  // The car has reached the board's last goal (its prize, the expedition's last meter, came with a result).
+  optional bool completed = 6;
+}
+
+// A koshien race's result: the best per koshien (serial) and round (0..3), with the round's counts.
+message KoshienResult {
+  required uint32 serial = 1;
+  required uint32 round = 2;
+  required sint32 result = 3;
+  required uint32 challenges = 4;
+  required uint32 updates = 5;
+  required uint32 played_at = 6;
+}

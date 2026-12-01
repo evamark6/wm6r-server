@@ -1,0 +1,86 @@
+// The custom server's own calls for the app (Wm6rPortApi, docs/wm6r/w9-remote-server.md): 改卡 and uploading the
+// phone's save, over the game's HTTPS port as POST /wm6rport/v1/<call> with one of these messages as the body. An
+// answer is the call's response message (200), or a line of text saying why not (4xx, 5xx).
+syntax = "proto2";
+
+package wm6rport.port;
+
+import "wm.proto";
+import "wm6r_save.proto";
+
+option java_multiple_files = true;
+option java_package = "dev.wm6rport.server.port";
+
+// The phone's Banapass card (BanapassCard): the key of its player's data, and the only one a call may touch.
+message PortCard {
+  required string chip_id = 1;
+  required string access_code = 2;
+}
+
+// card: the card's save.
+message CardRequest {
+  required PortCard card = 1;
+}
+
+// The card's save on this server (none: the card has not played here).
+message CardResponse {
+  optional wm6rport.save.Player player = 1;
+}
+
+// card/edit: 改卡 on one of the card's cars, the edits in order (Wm6rCardEdit). Answered with a CardResponse.
+message CardEditRequest {
+  required PortCard card = 1;
+  required uint32 car_id = 2;
+  repeated CardEdit edits = 3;
+}
+
+// One edit, a call of Wm6rCardEditor.
+message CardEdit {
+  message Tune {
+    required uint32 power = 1;
+    required uint32 handling = 2;
+  }
+  // A kind of item (Wm6rStock, by name) owned as these ids.
+  message Stock {
+    required string stock = 1;
+    repeated uint32 ids = 2;
+  }
+  oneof edit {
+    string name = 1;
+    string title = 2;
+    Tune tune = 3;
+    bool full_tune = 4;
+    uint32 level = 5;
+    uint32 dressup_point = 6;
+    uint32 story_episode = 7;
+    bool clear_story = 8;
+    Stock stock = 9;
+  }
+}
+
+// card/import: a save from another server (the app's own) as this card's, in place of one it has here only with
+// [overwrite]. Its cars get this server's ids; their ghost trails follow, one card/trail call each.
+message CardImportRequest {
+  required PortCard card = 1;
+  required wm6rport.save.Player player = 2;
+  optional bool overwrite = 3;
+}
+
+message CardImportResponse {
+  // Each car's id in the save sent, and its id here.
+  repeated CarIdMove moved = 1;
+}
+
+message CarIdMove {
+  required uint32 from = 1;
+  required uint32 to = 2;
+}
+
+// card/trail: a ghost trail of one of the card's cars (its id here).
+message TrailImportRequest {
+  required PortCard card = 1;
+  required wm.protobuf.GhostTrail trail = 2;
+}
+
+message TrailImportResponse {
+}

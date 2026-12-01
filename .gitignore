@@ -1,0 +1,7 @@
+build/
+.gradle/
+.kotlin/
+local.properties
+wm6r-data/
+*.exe
+.wm6r-server-export

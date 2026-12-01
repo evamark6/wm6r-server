@@ -1,0 +1,23 @@
+# 湾岸 6RR 自定义服务器（docs/wm6r/w9-remote-server.md）。用法见同目录的 README.md。
+services:
+  wm6r-server:
+    image: ghcr.io/evamark6/wm6r-server:latest # 自己构建的用 wm6r-server:local
+    restart: unless-stopped
+    ports:
+      - "18080:18080" # ALL.Net（HTTP）
+      - "10082:10082" # mucha（HTTPS）
+      - "9002:9002"   # 游戏服务器（HTTPS）
+    volumes:
+      # 你自己的游戏（3.05.03 JPN，wmn6r.exe 所在的目录），只读。
+      - ./game:/game:ro
+      # 存档、证书、协议缓存：备份它就备份了整台服务器。
+      - wm6r-data:/data
+    environment:
+      # 活动（分身大会、远征、甲子园、宾果）按日历：进行中的阶段几天，结果和后续活动几天。
+      WM6R_EVENT_STAGE_DAYS: "7"
+      WM6R_EVENT_CLOSING_DAYS: "2"
+      # 不接受玩家上传本机存档时设为 "0"。
+      WM6R_IMPORT: "1"
+
+volumes:
+  wm6r-data:
